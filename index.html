@@ -89,7 +89,7 @@ var tout=setTimeout(function(){
 },30000);
 
 // Fetch data from Apps Script JSON endpoint
-fetch(APPS_SCRIPT_URL+"?mode=data", {redirect:"follow"})
+fetch("https://qjjvrich5mokxzet.public.blob.vercel-storage.com/dashboard-data.json", {cache:"no-cache"})
   .then(function(r){return r.json();})
   .then(function(d){
     clearTimeout(tout);
