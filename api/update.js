@@ -1,17 +1,33 @@
-import { put } from '@vercel/blob';
+export const config = { runtime: 'edge' };
 
-export default async function handler(req, res) {
+export default async function handler(req) {
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+    return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405 });
   }
+  
   try {
-    const blob = await put('dashboard-data.json', JSON.stringify(req.body), {
-      access: 'public',
-      allowOverwrite: true,
-      token: process.env.BLOB_READ_WRITE_TOKEN
-    });
-    res.status(200).json({ url: blob.url });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
+    const body = await req.text();
+    
+    const blobRes = await fetch(
+      'https://blob.vercel-storage.com/dashboard-data.json',
+      {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`,
+          'x-api-version': '7',
+          'x-store-id': 'store_QjjVricH5moKxzET',
+          'Content-Type': 'application/json',
+          'x-allow-overwrite': '1',
+          'x-cache-control-max-age': '0'
+        },
+        body: body
+      }
+    );
+    
+    const result = await blobRes.json();
+    return new Response(JSON.stringify(result), { status: blobRes.ok ? 200 : 500 });
+    
+  } catch(e) {
+    return new Response(JSON.stringify({ error: e.message }), { status: 500 });
   }
 }
