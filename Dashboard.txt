@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calibration Dashboard — Vendor</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}
+    body{background:#f0f2f5;padding:20px;font-size:13px;color:#222}
+    .header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
+    .header h1{font-size:18px;font-weight:700;color:#1a1a1a}
+    .header p{font-size:12px;color:#888;margin-top:2px}
+    .logo{font-size:12px;font-weight:700;color:#1a73e8;background:#e8f0fe;padding:6px 14px;border-radius:20px}
+    .filters{display:flex;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #e0e0e0;border-radius:10px;padding:12px 16px;margin-bottom:16px;align-items:center}
+    .filters label{font-size:12px;color:#555;font-weight:600}
+    .filters select{padding:5px 10px;border-radius:6px;border:1px solid #ccc;font-size:12px;background:#fafafa;color:#222}
+    .tabs{display:flex;gap:0;margin-bottom:16px;border-bottom:2px solid #e0e0e0}
+    .tab{padding:8px 20px;cursor:pointer;font-size:13px;font-weight:600;color:#888;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s}
+    .tab.active{color:#1a73e8;border-bottom-color:#1a73e8}
+    .section{display:none}.section.active{display:block}
+    .section-title{font-size:14px;font-weight:700;color:#1a1a1a;margin:20px 0 12px;padding-bottom:6px;border-bottom:2px solid #e0e0e0}
+    .metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+    .metric{background:#fff;border:1px solid #e0e0e0;border-radius:10px;padding:16px}
+    .metric-label{font-size:11px;color:#888;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+    .metric-value{font-size:26px;font-weight:700;color:#1a1a1a}
+    .metric-sub{font-size:11px;color:#aaa;margin-top:3px}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+    .card{background:#fff;border:1px solid #e0e0e0;border-radius:10px;padding:16px;margin-bottom:14px}
+    .card-title{font-size:13px;font-weight:700;color:#333;margin-bottom:12px}
+    .table-wrap{max-height:360px;overflow-y:auto;border-radius:8px;border:1px solid #e0e0e0;margin-bottom:14px}
+    table{width:100%;border-collapse:collapse;font-size:12px}
+    th{background:#f8f9fa;padding:8px 10px;text-align:left;font-weight:700;color:#555;border-bottom:2px solid #e0e0e0;white-space:nowrap;position:sticky;top:0;z-index:1}
+    td{padding:7px 10px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+    tr:hover td{background:#fafbff}
+    tr.no-kaizen-row td{background:#fffde7}
+    .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+    .b-yes{background:#e6f4ea;color:#1e7e34}.b-no{background:#fce8e6;color:#c5221f}
+    .b-na{background:#f1f3f4;color:#5f6368}.b-cal{background:#e8f0fe;color:#1a73e8}
+    .b-nocal{background:#fff3e0;color:#e65100}.b-high{background:#e6f4ea;color:#1e7e34}
+    .b-mid{background:#fff3e0;color:#e65100}.b-low{background:#fce8e6;color:#c5221f}
+    .b-pending{background:#fff8e1;color:#b06000}.b-none{background:#f1f3f4;color:#9aa0a6}
+    .bpo-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+    .bpo-atento{background:#e8f0fe;color:#1a73e8}.bpo-concentrix{background:#e6f4ea;color:#1e7e34}
+    .bpo-teleperformance{background:#fef7e0;color:#b06000}.bpo-unknown{background:#f1f3f4;color:#5f6368}
+    .src-latam{background:#fce8e6;color:#c5221f;display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+    .src-on{background:#e8f0fe;color:#1a73e8;display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+    .bpo-section{margin-bottom:16px}
+    .bpo-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:8px 12px;border-radius:8px;background:#f8f9fa}
+    .bpo-bar-atento{border-left:4px solid #4285f4}.bpo-bar-concentrix{border-left:4px solid #34a853}
+    .bpo-bar-teleperformance{border-left:4px solid #fbbc04}.bpo-bar-unknown{border-left:4px solid #ccc}
+    .bpo-name{font-size:13px;font-weight:700}.bpo-pct-text{font-size:12px;color:#555}
+    .stat-pills{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+    .pill{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700}
+    .pill-yes{background:#e6f4ea;color:#1e7e34}.pill-no{background:#fce8e6;color:#c5221f}
+    .pill-na{background:#f1f3f4;color:#5f6368}.pill-cal{background:#e8f0fe;color:#1a73e8}
+    .q-selector{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+    .q-selector label{font-size:13px;font-weight:600;color:#333}
+    .q-selector select{padding:6px 12px;border-radius:6px;border:1px solid #ccc;font-size:13px;min-width:220px}
+    .no-kaizen-banner{background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:12px;color:#b06000}
+    .no-kaizen-banner strong{display:block;margin-bottom:4px;font-size:13px}
+    .pct-bar-wrap{display:flex;align-items:center;gap:8px}
+    .pct-bar{height:8px;border-radius:4px;flex:1;background:#f0f0f0;overflow:hidden}
+    .pct-bar-fill{height:100%;border-radius:4px}
+    .pct-label{font-size:12px;font-weight:700;min-width:36px;text-align:right}
+    .com{max-width:160px;font-size:11px;color:#555;line-height:1.4}
+    .com-k{max-width:160px;font-size:11px;color:#555;line-height:1.4;background:#f8f9ff}
+    #loading{text-align:center;padding:60px;color:#888;font-size:15px}
+    #app{display:none}
+  </style>
+</head>
+<body>
+<div id="loading">⏳ Loading calibration data...</div>
+<div id="app"></div>
+
+<script>
+// ── REPLACE THIS URL with your Apps Script Web App URL ──
+var APPS_SCRIPT_URL = "https://script.google.com/a/macros/kaizengaming.com/s/AKfycbzSKKieb80vKZnte2Czg-BMd0W7zi_F_VEgOkpD7aPUTazZ650qzVNp_r0e_zXshD3v/exec";
+
+var ROWS=[],Q_NAMES=[],charts={},currentQ=0;
+var TARGET=90;
+var QC_COLOR="#4285f4";
+var CTRL_COLOR="#ff9800";
+var activeTab="summary";
+var dataReady=false;
+
+var tout=setTimeout(function(){
+  document.getElementById("loading").innerHTML="<p style='color:orange'>⚠️ Timed out. Please refresh.</p>";
+},30000);
+
+// Fetch data from Apps Script JSON endpoint
+fetch(APPS_SCRIPT_URL+"?mode=data")
+  .then(function(r){return r.json();})
+  .then(function(d){
+    clearTimeout(tout);
+    if(!d){showErr("No data returned.");return;}
+    if(d.error){showErr(d.error);return;}
+    ROWS=d.rows;Q_NAMES=d.qNames;
+    dataReady=true;
+    buildUI();
+  })
+  .catch(function(e){
+    clearTimeout(tout);
+    showErr("Connection error: "+e.message);
+  });
+
+function showErr(m){document.getElementById("loading").innerHTML="<p style='color:red'>❌ "+m+"</p>";}
+
+var targetPlugin={
+  id:"targetLine",
+  afterDraw:function(chart){
+    var yAxis=chart.scales["y"];if(!yAxis)return;
+    var ctx=chart.ctx;
+    var yPx=yAxis.getPixelForValue(TARGET);
+    var left=chart.chartArea.left,right=chart.chartArea.right;
+    ctx.save();
+    ctx.setLineDash([6,4]);ctx.strokeStyle="#888";ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(left,yPx);ctx.lineTo(right,yPx);ctx.stroke();
+    ctx.setLineDash([]);ctx.fillStyle="#555";ctx.font="bold 10px Segoe UI";
+    ctx.fillText("Target",left+4,yPx-4);
+    ctx.restore();
+  }
+};
+
+var dataLabelsPlugin={
+  id:"dataLabels",
+  afterDatasetsDraw:function(chart){
+    var ctx=chart.ctx;
+    chart.data.datasets.forEach(function(dataset,di){
+      var meta=chart.getDatasetMeta(di);
+      if(meta.hidden)return;
+      meta.data.forEach(function(point,pi){
+        var val=dataset.data[pi];
+        if(val===null||val===undefined)return;
+        ctx.save();
+        ctx.font="bold 10px Segoe UI";
+        ctx.fillStyle=dataset.borderColor||"#333";
+        ctx.textAlign="center";
+        ctx.textBaseline="bottom";
+        ctx.fillText(val+"%",point.x,point.y-6);
+        ctx.restore();
+      });
+    });
+  }
+};
+
+function buildUI(){
+  var years=unique(ROWS.map(function(r){return r.year;})).sort().reverse();
+  var weeks=unique(ROWS.map(function(r){return r.week;})).sort(wkSort);
+  var bpos=unique(ROWS.map(function(r){return r.bpo;})).filter(function(b){return b!=="Kaizen Internal Team";}).sort();
+  var depts=unique(ROWS.map(function(r){return r.dept;})).sort();
+  var markets=unique(ROWS.map(function(r){return r.market;})).sort();
+
+  document.getElementById("loading").style.display="none";
+  document.getElementById("app").style.display="block";
+  document.getElementById("app").innerHTML=
+    '<div class="header">'+
+      '<div><h1>📊 Calibration Dashboard — Vendor (LATAM · ON)</h1>'+
+      '<p>Weekly calibration alignment results vs. Kaizen official reference</p></div>'+
+      '<span class="logo">Kaizen Gaming</span>'+
+    '</div>'+
+    '<div class="filters">'+
+      flt("f-year","Year",years)+flt("f-week","Week",weeks)+
+      flt("f-source","Source",["LATAM","ON"])+flt("f-bpo","BPO",bpos)+
+      flt("f-dept","Department",depts)+flt("f-market","Market",markets)+
+    '</div>'+
+    '<div class="tabs">'+
+      '<div class="tab active" onclick="swTab(\'summary\',this)">Summary</div>'+
+      '<div class="tab" onclick="swTab(\'questions\',this)">By Question</div>'+
+      '<div class="tab" onclick="swTab(\'ctrl\',this)">Controllability</div>'+
+    '</div>'+
+    '<div id="sec-summary" class="section active"><div id="c-summary"></div></div>'+
+    '<div id="sec-questions" class="section"><div id="c-questions"></div></div>'+
+    '<div id="sec-ctrl" class="section"><div id="c-ctrl"></div></div>';
+
+  rSummary(gf());
+}
+
+function flt(id,label,opts){
+  return '<label>'+label+':</label>'+
+    '<select id="'+id+'" onchange="render()"><option value="all">All</option>'+
+    opts.map(function(o){return'<option value="'+o+'">'+o+'</option>';}).join("")+'</select>';
+}
+
+function swTab(n,el){
+  document.querySelectorAll(".tab").forEach(function(t){t.classList.remove("active");});
+  document.querySelectorAll(".section").forEach(function(s){s.classList.remove("active");});
+  el.classList.add("active");
+  document.getElementById("sec-"+n).classList.add("active");
+  activeTab=n;
+  var rows=gf();
+  if(n==="summary")rSummary(rows);
+  else if(n==="questions")rQuestions(rows);
+  else if(n==="ctrl")rCtrl(rows);
+}
+
+function gf(){
+  var yr=v("f-year"),wk=v("f-week"),src=v("f-source"),bp=v("f-bpo"),dp=v("f-dept"),mk=v("f-market");
+  return ROWS.filter(function(r){
+    return(yr==="all"||r.year===yr)&&(wk==="all"||r.week===wk)
+        &&(src==="all"||r.source===src)&&(bp==="all"||r.bpo===bp)
+        &&(dp==="all"||r.dept===dp)&&(mk==="all"||r.market===mk);
+  });
+}
+
+function render(){
+  if(!dataReady)return;
+  var rows=gf();
+  if(activeTab==="summary")rSummary(rows);
+  else if(activeTab==="questions")rQuestions(rows);
+  else if(activeTab==="ctrl")rCtrl(rows);
+}
+
+function rSummary(rows){
+  var withK=rows.filter(function(r){return r.hasKaizen;});
+  var noK=rows.filter(function(r){return !r.hasKaizen;});
+  var latamK=withK.filter(function(r){return r.source==="LATAM";});
+  var onK=withK.filter(function(r){return r.source==="ON";});
+  var qY=0,qN=0;
+  withK.forEach(function(r){r.calQ.forEach(function(c){if(c===true)qY++;else if(c===false)qN++;});});
+  var pQ=qY+qN>0?Math.round(qY/(qY+qN)*100):0;
+  var devQ=100-pQ;
+  var cY=0,cN=0;
+  withK.forEach(function(r){if(r.calCtrl===true)cY++;else if(r.calCtrl===false)cN++;});
+  var pC=cY+cN>0?Math.round(cY/(cY+cN)*100):0;
+  var colQ=pQ>=TARGET?"#1e7e34":pQ>=75?"#e65100":"#c5221f";
+  var colC=pC>=TARGET?"#1e7e34":pC>=75?"#e65100":"#c5221f";
+  var colDev=devQ<=10?"#1e7e34":devQ<=25?"#e65100":"#c5221f";
+  var qRates=Q_NAMES.map(function(_,i){
+    var y=0,n=0;
+    withK.forEach(function(r){if(r.calQ[i]===true)y++;else if(r.calQ[i]===false)n++;});
+    return y+n>0?Math.round(y/(y+n)*100):0;
+  });
+  var bpoList=unique(withK.map(function(r){return r.bpo;})).sort();
+  var bpoQC=bpoList.map(function(b){return calcRate(withK,function(r){return r.bpo===b;},"qc");});
+  var bpoCtrl=bpoList.map(function(b){return calcRate(withK,function(r){return r.bpo===b;},"ctrl");});
+  var deptList=["Quality Assurance","Training","Operations"].filter(function(d){return withK.some(function(r){return r.dept===d;});});
+  var deptQC=deptList.map(function(d){return calcRate(withK,function(r){return r.dept===d;},"qc");});
+  var deptCtrl=deptList.map(function(d){return calcRate(withK,function(r){return r.dept===d;},"ctrl");});
+  var latamWks=unique(latamK.map(function(r){return r.week;})).sort(wkSort);
+  var latamQC=latamWks.map(function(w){return calcRate(latamK,function(r){return r.week===w;},"qc");});
+  var latamCtrl=latamWks.map(function(w){return calcRate(latamK,function(r){return r.week===w;},"ctrl");});
+  var onWks=unique(onK.map(function(r){return r.week;})).sort(wkSort);
+  var onQC=onWks.map(function(w){return calcRate(onK,function(r){return r.week===w;},"qc");});
+  var onCtrl=onWks.map(function(w){return calcRate(onK,function(r){return r.week===w;},"ctrl");});
+  var evalMap={};
+  withK.forEach(function(r){
+    var key=r.email+"|"+r.week+"|"+r.year+"|"+r.ticket;
+    if(!evalMap[key]){evalMap[key]={email:r.email,bpo:r.bpo,dept:r.dept,source:r.source,market:r.market,week:r.week,year:r.year,yes:0,total:0};}
+    r.calQ.forEach(function(c){if(c!==null){evalMap[key].total++;if(c===true)evalMap[key].yes++;}});
+  });
+  var evalRows=Object.keys(evalMap).map(function(k){return evalMap[k];});
+  evalRows.sort(function(a,b){var ws=wkSort(a.week,b.week);return ws!==0?ws:a.bpo.localeCompare(b.bpo);});
+
+  var html=
+    '<div class="metrics">'+
+      met("Total responses",rows.length,"")+
+      met("With Kaizen reference",withK.length,noK.length+" without ticket match")+
+      met("Q1–Q18 alignment",pQ+"%","overall vs. Kaizen — target "+TARGET+"%",colQ)+
+      met("Q1–Q18 deviation",devQ+"%","not aligned vs. Kaizen",colDev)+
+      met("Controllability alignment",pC+"%","overall vs. Kaizen — target "+TARGET+"%",colC)+
+    '</div>'+
+    '<div class="section-title">📈 Calibration QC & Controllability — Week over Week</div>'+
+    '<div class="two-col">'+
+      '<div class="card"><div class="card-title">(LATAM) Calibration QC & Controllability Week over Week</div>'+
+      '<div style="position:relative;height:280px"><canvas id="ch-latam-trend"></canvas></div></div>'+
+      '<div class="card"><div class="card-title">(ONTARIO) Calibration QC & Controllability Week over Week</div>'+
+      '<div style="position:relative;height:280px"><canvas id="ch-on-trend"></canvas></div></div>'+
+    '</div>'+
+    '<div class="section-title">🏢 Calibration by Vendor & Team</div>'+
+    '<div class="two-col">'+
+      '<div class="card"><div class="card-title">Calibration QC & Controllability by Vendor</div>'+
+      '<div style="position:relative;height:260px"><canvas id="ch-bpo"></canvas></div></div>'+
+      '<div class="card"><div class="card-title">Calibration QC & Controllability by Vendor Team</div>'+
+      '<div style="position:relative;height:260px"><canvas id="ch-dept"></canvas></div></div>'+
+    '</div>'+
+    '<div class="section-title">📋 Q1–Q18 Detail</div>'+
+    '<div class="card"><div class="card-title">Alignment by question (Q1–Q18)</div>'+
+    '<div style="position:relative;height:220px"><canvas id="ch-qs"></canvas></div></div>'+
+    '<div class="card"><div class="card-title">Alignment by evaluator</div>'+
+    '<div class="table-wrap"><table><thead><tr>'+
+      '<th>BPO</th><th>Department</th><th>Evaluator</th><th>Source</th><th>Market</th>'+
+      '<th>Week</th><th>Year</th><th>Responses</th><th>Q1–Q18 alignment</th>'+
+    '</tr></thead><tbody>';
+  evalRows.forEach(function(e){
+    var pct=e.total>0?Math.round(e.yes/e.total*100):0;
+    html+='<tr><td>'+bpoBadge(e.bpo)+'</td><td>'+e.dept+'</td>'+
+      '<td style="font-size:11px">'+e.email+'</td>'+
+      '<td>'+srcBadge(e.source)+'</td><td>'+e.market+'</td>'+
+      '<td>'+e.week+'</td><td>'+e.year+'</td>'+
+      '<td style="text-align:center">'+e.yes+'/'+e.total+'</td>'+
+      '<td>'+pctBar(pct)+'</td></tr>';
+  });
+  html+='</tbody></table></div></div>';
+  if(noK.length>0){
+    html+='<div class="no-kaizen-banner"><strong>⚠️ '+noK.length+' response(s) without Kaizen reference</strong>These tickets could not be calibrated because the ticket number does not match any Kaizen entry.</div>'+
+    '<div class="table-wrap"><table><thead><tr><th>BPO</th><th>Source</th><th>Dept</th><th>Market</th><th>Week</th><th>Year</th><th>Ticket</th><th>Evaluator</th></tr></thead><tbody>';
+    noK.forEach(function(r){
+      html+='<tr class="no-kaizen-row"><td>'+bpoBadge(r.bpo)+'</td><td>'+srcBadge(r.source)+'</td>'+
+        '<td>'+r.dept+'</td><td>'+r.market+'</td><td>'+r.week+'</td><td>'+r.year+'</td>'+
+        '<td style="font-size:11px">'+r.ticket+'</td><td style="font-size:11px">'+r.email+'</td></tr>';
+    });
+    html+='</tbody></table></div>';
+  }
+  document.getElementById("c-summary").innerHTML=html;
+  drwLine("ch-latam-trend",latamWks,latamQC,latamCtrl);
+  drwLine("ch-on-trend",onWks,onQC,onCtrl);
+  drwGrouped("ch-bpo",bpoList,bpoQC,bpoCtrl);
+  drwGrouped("ch-dept",deptList,deptQC,deptCtrl);
+  drw("ch-qs","bar",{labels:Q_NAMES,datasets:[
+    {label:"Aligned %",data:qRates,backgroundColor:QC_COLOR,borderRadius:3,barThickness:14},
+    {label:"Not aligned %",data:qRates.map(function(v){return 100-v;}),backgroundColor:"#ea4335",borderRadius:3,barThickness:14}
+  ]},{scales:{x:{stacked:true,ticks:{font:{size:9},maxRotation:45,autoSkip:false}},y:{stacked:true,min:0,max:105,ticks:{callback:function(v){return v<=100?v+"%":""}}}},plugins:{legend:{display:false}}},[targetPlugin]);
+}
+
+function rQuestions(rows){
+  var qi=currentQ;
+  var withK=rows.filter(function(r){return r.hasKaizen;});
+  var noK=rows.filter(function(r){return !r.hasKaizen;});
+  var html='<div class="q-selector"><label>Question:</label>'+
+    '<select id="q-sel" onchange="chQ(this.value)">'+
+    Q_NAMES.map(function(n,i){return'<option value="'+i+'"'+(i===qi?' selected':'')+'>'+n+'</option>';}).join("")+
+    '</select></div>';
+  var yes=0,no=0,na=0,cY=0,cN=0;
+  withK.forEach(function(r){
+    var vv=r.responses[qi];
+    if(vv==="YES")yes++;else if(vv==="NO")no++;else if(vv==="N/A")na++;
+    if(r.calQ[qi]===true)cY++;else if(r.calQ[qi]===false)cN++;
+  });
+  var tot=yes+no+na,pct=cY+cN>0?Math.round(cY/(cY+cN)*100):0;
+  html+='<div class="stat-pills">'+
+    '<span class="pill pill-yes">✅ YES: '+yes+(tot?' ('+Math.round(yes/tot*100)+'%)':'')+'</span>'+
+    '<span class="pill pill-no">❌ NO: '+no+(tot?' ('+Math.round(no/tot*100)+'%)':'')+'</span>'+
+    '<span class="pill pill-na">— N/A: '+na+(tot?' ('+Math.round(na/tot*100)+'%)':'')+'</span>'+
+    '<span class="pill pill-cal">🎯 Kaizen alignment: '+pct+'%</span></div>';
+  var bpos=unique(withK.map(function(r){return r.bpo;}));
+  bpos.forEach(function(bpo){
+    var br=withK.filter(function(r){return r.bpo===bpo;});
+    var by=0,bn=0;
+    br.forEach(function(r){if(r.calQ[qi]===true)by++;else if(r.calQ[qi]===false)bn++;});
+    var bp=by+bn>0?Math.round(by/(by+bn)*100):0;
+    var bc=bp>=TARGET?"#1e7e34":bp>=75?"#e65100":"#c5221f";
+    var bk=bkClass(bpo);
+    html+='<div class="bpo-section"><div class="bpo-header bpo-bar-'+bk+'">'+
+      '<span class="bpo-badge bpo-'+bk+'">'+bpo+'</span>'+
+      '<span class="bpo-name" style="color:'+bc+'">Alignment: '+bp+'%</span>'+
+      '<span class="bpo-pct-text">('+br.length+' responses)</span></div>'+
+      '<div class="table-wrap"><table><thead><tr>'+
+        '<th>Year</th><th>Week</th><th>Source</th><th>Dept</th><th>Market</th><th>Ticket</th>'+
+        '<th>Evaluator</th><th>Response</th><th>Kaizen</th><th>Aligned?</th>'+
+        '<th>Vendor comment</th><th>Kaizen comment</th></tr></thead><tbody>';
+    br.forEach(function(r){
+      var resp=r.responses[qi];
+      var kR=r.kaizenResp?r.kaizenResp[qi]:"";
+      var kC=r.kaizenComments?r.kaizenComments[qi]:"";
+      html+='<tr><td>'+r.year+'</td><td>'+r.week+'</td><td>'+srcBadge(r.source)+'</td>'+
+        '<td>'+r.dept+'</td><td>'+r.market+'</td><td style="font-size:11px">'+r.ticket+'</td>'+
+        '<td style="font-size:11px">'+r.email+'</td>'+
+        '<td>'+bResp(resp)+'</td><td>'+bResp(kR)+'</td><td>'+bCal(r.calQ[qi],true)+'</td>'+
+        '<td class="com">'+r.comments[qi]+'</td><td class="com-k">'+kC+'</td></tr>';
+    });
+    html+='</tbody></table></div></div>';
+  });
+  if(noK.length>0){
+    html+='<div class="no-kaizen-banner"><strong>⚠️ Responses without Kaizen match ('+noK.length+')</strong>Ticket numbers may need to be corrected.</div>'+
+    '<div class="table-wrap"><table><thead><tr><th>Year</th><th>Week</th><th>BPO</th><th>Source</th><th>Dept</th><th>Market</th><th>Ticket</th><th>Evaluator</th><th>Response</th><th>Comment</th></tr></thead><tbody>';
+    noK.forEach(function(r){
+      html+='<tr class="no-kaizen-row"><td>'+r.year+'</td><td>'+r.week+'</td>'+
+        '<td>'+bpoBadge(r.bpo)+'</td><td>'+srcBadge(r.source)+'</td>'+
+        '<td>'+r.dept+'</td><td>'+r.market+'</td><td style="font-size:11px">'+r.ticket+'</td>'+
+        '<td style="font-size:11px">'+r.email+'</td><td>'+bResp(r.responses[qi])+'</td>'+
+        '<td class="com">'+r.comments[qi]+'</td></tr>';
+    });
+    html+='</tbody></table></div>';
+  }
+  document.getElementById("c-questions").innerHTML=html;
+}
+
+function chQ(i){currentQ=parseInt(i);rQuestions(gf());}
+
+function rCtrl(rows){
+  var withK=rows.filter(function(r){return r.hasKaizen;});
+  var noK=rows.filter(function(r){return !r.hasKaizen;});
+  var yes=0,no=0,na=0,cY=0,cN=0;
+  withK.forEach(function(r){
+    var vv=r.ctrl;
+    if(vv==="YES")yes++;else if(vv==="NO")no++;else if(vv==="N/A")na++;
+    if(r.calCtrl===true)cY++;else if(r.calCtrl===false)cN++;
+  });
+  var tot=yes+no+na,pct=cY+cN>0?Math.round(cY/(cY+cN)*100):0;
+  var col=pct>=TARGET?"#1e7e34":pct>=75?"#e65100":"#c5221f";
+  var html='<div class="metrics" style="grid-template-columns:repeat(4,1fr)">'+
+    met("Controllable (YES)",yes+(tot?" ("+Math.round(yes/tot*100)+"%)":""),"")+
+    met("Not controllable (NO)",no+(tot?" ("+Math.round(no/tot*100)+"%)":""),"")+
+    met("N/A",na+(tot?" ("+Math.round(na/tot*100)+"%)":""),"")+
+    met("Kaizen alignment",pct+"%","on controllability",col)+'</div>';
+  var bpos=unique(withK.map(function(r){return r.bpo;}));
+  bpos.forEach(function(bpo){
+    var br=withK.filter(function(r){return r.bpo===bpo;});
+    var by=0,bn=0;
+    br.forEach(function(r){if(r.calCtrl===true)by++;else if(r.calCtrl===false)bn++;});
+    var bp=by+bn>0?Math.round(by/(by+bn)*100):0;
+    var bc=bp>=TARGET?"#1e7e34":bp>=75?"#e65100":"#c5221f";
+    var bk=bkClass(bpo);
+    html+='<div class="bpo-section"><div class="bpo-header bpo-bar-'+bk+'">'+
+      '<span class="bpo-badge bpo-'+bk+'">'+bpo+'</span>'+
+      '<span class="bpo-name" style="color:'+bc+'">Alignment: '+bp+'%</span>'+
+      '<span class="bpo-pct-text">('+br.length+' responses)</span></div>'+
+      '<div class="table-wrap"><table><thead><tr>'+
+        '<th>Year</th><th>Week</th><th>Source</th><th>Dept</th><th>Market</th><th>Ticket</th>'+
+        '<th>Evaluator</th><th>Controllable?</th><th>Kaizen says</th><th>Aligned?</th>'+
+        '<th>Driver T1</th><th>Driver T2</th><th>Vendor comment</th><th>Kaizen comment</th></tr></thead><tbody>';
+    br.forEach(function(r){
+      html+='<tr><td>'+r.year+'</td><td>'+r.week+'</td><td>'+srcBadge(r.source)+'</td>'+
+        '<td>'+r.dept+'</td><td>'+r.market+'</td><td style="font-size:11px">'+r.ticket+'</td>'+
+        '<td style="font-size:11px">'+r.email+'</td>'+
+        '<td>'+bResp(r.ctrl)+'</td><td>'+bResp(r.kaizenCtrl||"")+'</td>'+
+        '<td>'+bCal(r.calCtrl,true)+'</td>'+
+        '<td style="font-size:11px">'+r.driver1+(r.driver1det?" — "+r.driver1det:"")+'</td>'+
+        '<td style="font-size:11px">'+r.driver2+(r.driver2det?" — "+r.driver2det:"")+'</td>'+
+        '<td class="com">'+r.ctrlComment+'</td>'+
+        '<td class="com-k">'+(r.kaizenCtrlComment||"")+'</td></tr>';
+    });
+    html+='</tbody></table></div></div>';
+  });
+  if(noK.length>0){
+    html+='<div class="no-kaizen-banner"><strong>⚠️ Responses without Kaizen match ('+noK.length+')</strong>Ticket numbers may need to be corrected.</div>'+
+    '<div class="table-wrap"><table><thead><tr><th>Year</th><th>Week</th><th>BPO</th><th>Source</th><th>Ticket</th><th>Evaluator</th><th>Controllable?</th><th>Driver T1</th><th>Driver T2</th><th>Comment</th></tr></thead><tbody>';
+    noK.forEach(function(r){
+      html+='<tr class="no-kaizen-row"><td>'+r.year+'</td><td>'+r.week+'</td>'+
+        '<td>'+bpoBadge(r.bpo)+'</td><td>'+srcBadge(r.source)+'</td>'+
+        '<td style="font-size:11px">'+r.ticket+'</td><td style="font-size:11px">'+r.email+'</td>'+
+        '<td>'+bResp(r.ctrl)+'</td>'+
+        '<td style="font-size:11px">'+r.driver1+(r.driver1det?" — "+r.driver1det:"")+'</td>'+
+        '<td style="font-size:11px">'+r.driver2+(r.driver2det?" — "+r.driver2det:"")+'</td>'+
+        '<td class="com">'+r.ctrlComment+'</td></tr>';
+    });
+    html+='</tbody></table></div>';
+  }
+  document.getElementById("c-ctrl").innerHTML=html;
+}
+
+function drwLine(id,labels,qcData,ctrlData){
+  if(charts[id])charts[id].destroy();
+  var ctx=document.getElementById(id);if(!ctx)return;
+  charts[id]=new Chart(ctx,{type:"line",data:{labels:labels,datasets:[
+    {label:"Calibration % - QC",data:qcData,borderColor:QC_COLOR,backgroundColor:"transparent",tension:0.3,pointRadius:5,pointBackgroundColor:QC_COLOR,spanGaps:true},
+    {label:"Calibration % - Controllability",data:ctrlData,borderColor:CTRL_COLOR,backgroundColor:"transparent",tension:0.3,pointRadius:5,pointBackgroundColor:CTRL_COLOR,spanGaps:true}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:"bottom",labels:{font:{size:11},usePointStyle:true}},tooltip:{callbacks:{label:function(c){return c.dataset.label+": "+c.parsed.y+"%";}}}},scales:{x:{ticks:{font:{size:10},maxRotation:45,autoSkip:true}},y:{min:50,max:105,ticks:{callback:function(v){return v<=100?v+"%":""}},grid:{color:"rgba(0,0,0,0.05)"}}}},plugins:[targetPlugin,dataLabelsPlugin]});
+}
+
+function drwGrouped(id,labels,qcData,ctrlData){
+  if(charts[id])charts[id].destroy();
+  var ctx=document.getElementById(id);if(!ctx)return;
+  charts[id]=new Chart(ctx,{type:"bar",data:{labels:labels,datasets:[
+    {label:"Calibration % - QC",data:qcData,backgroundColor:QC_COLOR,borderRadius:4,barThickness:30},
+    {label:"Calibration % - Controllability",data:ctrlData,backgroundColor:CTRL_COLOR,borderRadius:4,barThickness:30}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:"bottom",labels:{font:{size:11},usePointStyle:true}},tooltip:{callbacks:{label:function(c){return c.dataset.label+": "+c.parsed.y+"%";}}}},scales:{x:{ticks:{font:{size:11}}},y:{min:0,max:105,ticks:{callback:function(v){return v<=100?v+"%":""}},grid:{color:"rgba(0,0,0,0.05)"}}}},plugins:[targetPlugin]});
+}
+
+function drw(id,type,data,opts,plugins){
+  if(charts[id])charts[id].destroy();
+  var ctx=document.getElementById(id);if(!ctx)return;
+  charts[id]=new Chart(ctx,{type:type,data:data,options:Object.assign({responsive:true,maintainAspectRatio:false},opts),plugins:plugins||[]});
+}
+
+function calcRate(data,filterFn,type){
+  var subset=data.filter(filterFn);var y=0,n=0;
+  if(type==="qc"){subset.forEach(function(r){r.calQ.forEach(function(c){if(c===true)y++;else if(c===false)n++;});});}
+  else{subset.forEach(function(r){if(r.calCtrl===true)y++;else if(r.calCtrl===false)n++;});}
+  return y+n>0?Math.round(y/(y+n)*100):null;
+}
+function v(id){var el=document.getElementById(id);return el?el.value:"all";}
+function unique(arr){return arr.filter(function(x,i,s){return x&&s.indexOf(x)===i;});}
+function wkSort(a,b){if(typeof a==="object")return 0;return parseInt((a.match(/\d+/)||[0])[0])-parseInt((b.match(/\d+/)||[0])[0]);}
+function bkClass(bpo){var b=bpo.toLowerCase();if(b.indexOf("atento")>=0)return"atento";if(b.indexOf("concentrix")>=0)return"concentrix";if(b.indexOf("teleperformance")>=0)return"teleperformance";return"unknown";}
+function met(label,value,sub,color){return'<div class="metric"><div class="metric-label">'+label+'</div><div class="metric-value"'+(color?' style="color:'+color+'"':'')+'>'+value+'</div>'+(sub?'<div class="metric-sub">'+sub+'</div>':'')+' </div>';}
+function bpoBadge(bpo){return'<span class="bpo-badge bpo-'+bkClass(bpo)+'">'+bpo+'</span>';}
+function srcBadge(src){return src==="LATAM"?'<span class="src-latam">LATAM</span>':'<span class="src-on">ON</span>';}
+function bResp(vv){if(!vv)return'<span class="badge b-none">—</span>';if(vv==="YES")return'<span class="badge b-yes">YES</span>';if(vv==="NO")return'<span class="badge b-no">NO</span>';if(vv==="N/A")return'<span class="badge b-na">N/A</span>';return'<span class="badge b-none">'+vv+'</span>';}
+function bCal(cal,hasK){if(!hasK)return'<span class="badge b-pending">⏳ No Kaizen</span>';if(cal===true)return'<span class="badge b-cal">✅ Yes</span>';if(cal===false)return'<span class="badge b-nocal">❌ No</span>';return'<span class="badge b-none">—</span>';}
+function pctBar(pct){var col=pct>=TARGET?"#1e7e34":pct>=75?"#e65100":"#c5221f";var cls=pct>=TARGET?"b-high":pct>=75?"b-mid":"b-low";return'<div class="pct-bar-wrap"><div class="pct-bar"><div class="pct-bar-fill" style="width:'+pct+'%;background:'+col+'"></div></div><span class="pct-label badge '+cls+'">'+pct+'%</span></div>';}
+</script>
+</body>
+</html>
