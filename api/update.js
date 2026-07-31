@@ -18,14 +18,18 @@ export default async function handler(req) {
           'x-store-id': 'store_QjjVricH5moKxzET',
           'Content-Type': 'application/json',
           'x-allow-overwrite': '1',
+          'x-add-random-suffix': '0',
           'x-cache-control-max-age': '0'
         },
         body: body
       }
     );
     
-    const result = await blobRes.json();
-    return new Response(JSON.stringify(result), { status: blobRes.ok ? 200 : 500 });
+    const text = await blobRes.text();
+    return new Response(text, { 
+      status: blobRes.ok ? 200 : 500,
+      headers: { 'Content-Type': 'application/json' }
+    });
     
   } catch(e) {
     return new Response(JSON.stringify({ error: e.message }), { status: 500 });
