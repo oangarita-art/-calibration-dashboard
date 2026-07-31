@@ -75,7 +75,7 @@
 
 <script>
 // ── REPLACE THIS URL with your Apps Script Web App URL ──
-var APPS_SCRIPT_URL = "https://script.google.com/a/macros/kaizengaming.com/s/AKfycbzSKKieb80vKZnte2Czg-BMd0W7zi_F_VEgOkpD7aPUTazZ650qzVNp_r0e_zXshD3v/exec";
+var APPS_SCRIPT_URL = "PASTE_YOUR_APPS_SCRIPT_URL_HERE";
 
 var ROWS=[],Q_NAMES=[],charts={},currentQ=0;
 var TARGET=90;
@@ -89,7 +89,7 @@ var tout=setTimeout(function(){
 },30000);
 
 // Fetch data from Apps Script JSON endpoint
-fetch(APPS_SCRIPT_URL+"?mode=data")
+fetch(APPS_SCRIPT_URL+"?mode=data", {redirect:"follow"})
   .then(function(r){return r.json();})
   .then(function(d){
     clearTimeout(tout);
